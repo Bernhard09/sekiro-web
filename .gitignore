@@ -1,0 +1,33 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node (jika dipakai)
+node_modules/
+npm-debug.log*
+
+# Log & temporary
+*.log
+*.tmp
+*.bak
+.cache/
+
+# Env
+.env
+.env.*
+
+# Catatan: vendor/ sengaja TIDAK diabaikan agar game bisa jalan offline.
+# Jika ingin mengabaikannya, regenerasi dengan: python scripts/fetch_vendor.py
