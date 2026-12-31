@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QA Logic Test Suite — Ashina Combat, AI &amp; Stealth (M0–M3)</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1524;
+      --panel-alt: #121b2e;
+      --border: #22304a;
+      --text: #e8e2d5;
+      --muted: #8fa3c0;
+      --gold: #d6a256;
+      --pass: #2ecc71;
+      --pass-bg: rgba(46, 204, 113, 0.13);
+      --fail: #ff5252;
+      --fail-bg: rgba(255, 82, 82, 0.14);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #101a30 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1.5rem 3rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 1.55rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #f4ece0;
+    }
+
+    .subtitle {
+      font-size: 0.84rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.6rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.9rem 1.1rem;
+    }
+
+    .card-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .card-value {
+      font-size: 1.7rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card.status-pass {
+      border-color: rgba(46, 204, 113, 0.55);
+      background: var(--pass-bg);
+    }
+
+    .card.status-fail {
+      border-color: rgba(255, 82, 82, 0.65);
+      background: var(--fail-bg);
+    }
+
+    .val-pass { color: var(--pass); }
+    .val-fail { color: var(--fail); }
+    .val-gold { color: var(--gold); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      font-size: 0.9rem;
+    }
+
+    thead {
+      background: #152038;
+      text-align: left;
+    }
+
+    th {
+      padding: 0.75rem 1rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid rgba(34, 48, 74, 0.65);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr.suite-row td {
+      background: var(--panel-alt);
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.06em;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      padding: 0.55rem 1rem;
+    }
+
+    tr.test-fail {
+      background: rgba(255, 82, 82, 0.06);
+    }
+
+    .badge {
+      display: inline-block;
+      min-width: 58px;
+      text-align: center;
+      padding: 0.15rem 0.55rem;
+      border-radius: 4px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .badge-pass {
+      color: var(--pass);
+      background: var(--pass-bg);
+      border: 1px solid rgba(46, 204, 113, 0.4);
+    }
+
+    .badge-fail {
+      color: var(--fail);
+      background: var(--fail-bg);
+      border: 1px solid rgba(255, 82, 82, 0.45);
+    }
+
+    .detail-ok {
+      color: var(--muted);
+      font-size: 0.83rem;
+    }
+
+    .detail-err {
+      color: #ff9a9a;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .time-cell {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+  </style>
+  <script>
+    // Bootstrap fallback so module load/syntax errors still populate window.__QA_RESULTS__
+    window.__QA_RESULTS__ = {
+      passed: 0,
+      failed: 0,
+      total: 0,
+      failures: [],
+    };
+    window.addEventListener('error', (ev) => {
+      if (!window.__QA_SUITE_COMPLETED__) {
+        const msg = ev.message || String(ev.error || 'Module load failure');
+        window.__QA_RESULTS__ = {
+          passed: 0,
+          failed: 1,
+          total: 1,
+          failures: [{ suite: 'Bootstrap', name: 'ES Module Import', error: msg }],
+        };
+        document.body.dataset.qaStatus = 'fail';
+        const tbody = document.getElementById('results-body');
+        if (tbody) {
+          const tr = document.createElement('tr');
+          tr.className = 'test-fail';
+          tr.innerHTML = `<td><span class="badge badge-fail">FAIL</span></td><td>Bootstrap :: ES Module Import</td><td class="detail-err"></td><td class="time-cell">—</td>`;
+          tr.children[2].textContent = msg;
+          tbody.replaceChildren(tr);
+        }
+      }
+    });
+  </script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Ashina Combat, AI &amp; Stealth Logic Test Runner</h1>
+        <div class="subtitle">Zero-Three.js Deterministic 60 Hz Contract Verification (M0–M3)</div>
+      </div>
+      <div class="subtitle" id="env-note">Running ES Module Suites...</div>
+    </header>
+
+    <section class="summary-grid">
+      <div class="card" id="status-card">
+        <div class="card-label">Suite Status</div>
+        <div class="card-value" id="summary-status">RUNNING</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Total Assertions / Tests</div>
+        <div class="card-value val-gold" id="summary-total">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Passed</div>
+        <div class="card-value val-pass" id="summary-passed">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Failed</div>
+        <div class="card-value val-fail" id="summary-failed">0</div>
+      </div>
+    </section>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 96px;">Result</th>
+          <th style="width: 44%;">Test Case</th>
+          <th>Verification Details</th>
+          <th style="width: 84px;">Time</th>
+        </tr>
+      </thead>
+      <tbody id="results-body"></tbody>
+    </table>
+  </div>
+
+  <script type="module">
+    import {
+      FIXED_DT,
+      COYOTE_FRAMES,
+      DEFLECT_CONFIG,
+      POSTURE_CONFIG,
+      PLAYER_CONFIG,
+      ACTIONS,
+      PERILOUS_TYPES,
+      FRAME_DATA,
+      ATTACK_META,
+      STEALTH_CONFIG,
+    } from '../src/core/constants.js';
+    import { EVENTS, EventBus } from '../src/core/eventBus.js';
+    import { createActorState } from '../src/core/actorState.js';
+    import { FixedLoop } from '../src/core/fixedLoop.js';
+    import { DeflectSystem } from '../src/combat/deflectSystem.js';
+    import { CombatStats } from '../src/combat/combatStats.js';
+    import { PlayerFSM } from '../src/combat/playerFSM.js';
+    import { CombatResolver } from '../src/combat/combatResolver.js';
+    import { GuardAI } from '../src/ai/guardAI.js';
+    import { StealthDetection } from '../src/stealth/detection.js';
+    import { BackstabSystem } from '../src/stealth/backstab.js';
+
+    // -------------------------------------------------------------------------
+    // Minimal Assertion & Runner Harness
+    // -------------------------------------------------------------------------
+    const suites = [];
+    let currentSuite = null;
+
+    function describe(suiteName, fn) {
+      currentSuite = { name: suiteName, tests: [] };
+      suites.push(currentSuite);
+      fn();
+      currentSuite = null;
+    }
+
+    function it(testName, fn) {
+      if (!currentSuite) throw new Error('it() must be called inside describe()');
+      currentSuite.tests.push({ name: testName, fn });
+    }
+
+    function assert(condition, message) {
+      if (!condition) {
+        throw new Error(message || 'Assertion failed');
+      }
+    }
+
+    function assertEqual(actual, expected, label = 'Value') {
+      if (actual !== expected) {
+        throw new Error(`${label}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+      }
+    }
+
+    function assertApprox(actual, expected, eps = 1e-5, label = 'Value') {
+      if (typeof actual !== 'number' || Number.isNaN(actual) || Math.abs(actual - expected) > eps) {
+        throw new Error(`${label}: expected ~${expected} (±${eps}), got ${actual}`);
+      }
+    }
+
+    /**
+     * Deterministic mock InputState implementing docs/CONTRACTS.md InputManager.getState()
+     * without requiring DOM PointerLock or keyboard events.
+     */
+    function createMockInput() {
+      const buffers = new Map();
+      const state = {
+        moveX: 0,
+        moveZ: 0,
+        sprint: false,
+        guardHeld: false,
+        attackHeld: false,
+        attackHoldFrames: 0,
+        cameraYawDelta: 0,
+        cameraPitchDelta: 0,
+        pointerLocked: true,
+        hasBuffered(name) {
+          return (buffers.get(name) || 0) > 0;
+        },
+        consumeBuffer(name) {
+          const ttl = buffers.get(name) || 0;
+          if (ttl > 0) {
+            buffers.set(name, 0);
+            return true;
+          }
+          return false;
+        },
+        buffer(name, frames = 9) {
+          buffers.set(name, frames);
+        },
+        stepBuffers() {
+          for (const [k, ttl] of buffers.entries()) {
+            if (ttl > 0) buffers.set(k, ttl - 1);
+          }
+        },
+        clearBuffers() {
+          buffers.clear();
+        },
+      };
+      return state;
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. DeflectSystem Suite
+    // -------------------------------------------------------------------------
+    describe('DeflectSystem', () => {
+      it('First press yields 12-frame active window and expires on frame 12', () => {
+        const deflect = new DeflectSystem();
+        assertEqual(deflect.isDeflectActive(), false, 'initially inactive');
+        assertEqual(deflect.getActiveWindowFrames(), 0, 'initial window');
+
+        deflect.onGuardPressed();
+        assertEqual(deflect.isDeflectActive(), true, 'active after first press');
+        assertEqual(deflect.getActiveWindowFrames(), DEFLECT_CONFIG.baseWindowFrames, '12f base window');
+        assertEqual(deflect.getActiveWindowFrames(), 12, 'exact 12 frames');
+
+        for (let i = 1; i <= 11; i++) {
+          deflect.tick();
+          assertEqual(deflect.isDeflectActive(), true, `still active at tick ${i}`);
+          assertEqual(deflect.getActiveWindowFrames(), 12 - i, `remaining frames at tick ${i}`);
+        }
+        deflect.tick();
+        assertEqual(deflect.getActiveWindowFrames(), 0, '0 frames after 12 ticks');
+        assertEqual(deflect.isDeflectActive(), false, 'inactive after 12 ticks');
+        return 'Verified 12f initial active window & 12-tick countdown';
+      });
+
+      it('Anti-spam narrowing sequence on rapid re-taps: 12 -> 6 -> 4 -> 2 -> 0', () => {
+        const deflect = new DeflectSystem();
+        const expectedSequence = [12, 6, 4, 2, 0];
+        const observed = [];
+
+        for (const expected of expectedSequence) {
+          deflect.onGuardPressed();
+          const frames = deflect.getActiveWindowFrames();
+          observed.push(frames);
+          assertEqual(frames, expected, `rapid tap #${observed.length} window`);
+          deflect.onGuardReleased();
+          assertEqual(deflect.getActiveWindowFrames(), 0, 'cleared on release');
+          deflect.tick(); // 1 frame elapsed (< 30f decay)
+        }
+
+        // Additional mash remains clamped at 0 frames and spamCount = 4
+        deflect.onGuardPressed();
+        assertEqual(deflect.getActiveWindowFrames(), 0, 'clamped at 0f on 6th mash');
+        assertEqual(deflect.getSpamCount(), 4, 'spamCount clamped at 4');
+        return `Observed sequence: ${observed.join(' → ')}`;
+      });
+
+      it('Leaving guard untapped for 30 frames resets spam count back to 0 (next press = 12f)', () => {
+        const deflect = new DeflectSystem();
+        // Rapidly tap 3 times: 12 -> 6 -> 4 (spamCount = 3)
+        for (let i = 0; i < 3; i++) {
+          deflect.onGuardPressed();
+          deflect.onGuardReleased();
+        }
+        assertEqual(deflect.getSpamCount(), 3, 'spamCount built up to 3');
+
+        // Tick 29 frames: decay timer has 1 frame left, spamCount must still be 3
+        for (let f = 1; f <= 29; f++) {
+          deflect.tick();
+        }
+        assertEqual(deflect.getSpamCount(), 3, 'spamCount still 3 at frame 29');
+
+        // Tick frame 30: decay timer reaches 0 -> spamCount resets to 0
+        deflect.tick();
+        assertEqual(deflect.getSpamCount(), 0, 'spamCount reset to 0 at frame 30');
+
+        deflect.onGuardPressed();
+        assertEqual(deflect.getActiveWindowFrames(), 12, 'next press restored to 12f');
+        return 'Spam count held for 29f, cleared on frame 30, next press = 12f';
+      });
+
+      it('onDeflectSuccess() immediately resets spam count to 0 and activates 12-frame counter-slash bonus', () => {
+        const deflect = new DeflectSystem();
+        deflect.onGuardPressed(); // 12f, spam=1
+        deflect.onGuardReleased();
+        deflect.tick();
+        deflect.onGuardPressed(); // 6f, spam=2
+        deflect.onGuardReleased();
+        deflect.tick();
+        deflect.onGuardPressed(); // 4f, spam=3
+
+        assertEqual(deflect.getSpamCount(), 3, 'spamCount before deflect success');
+        assertEqual(deflect.hasCounterSlashBonus(), false, 'no counter bonus prior to deflect');
+
+        deflect.onDeflectSuccess();
+        assertEqual(deflect.getSpamCount(), 0, 'spamCount immediately 0');
+        assertEqual(deflect.hasCounterSlashBonus(), true, 'counter-slash bonus active');
+
+        // Counter-slash window stays active for 12 ticks
+        for (let f = 1; f <= 11; f++) {
+          deflect.tick();
+          assertEqual(deflect.hasCounterSlashBonus(), true, `counter bonus active at tick ${f}`);
+        }
+        deflect.tick();
+        assertEqual(deflect.hasCounterSlashBonus(), false, 'counter bonus expires after 12 frames');
+
+        // Next guard press gets full 12f window for rhythmic multi-hit parries
+        deflect.onGuardReleased();
+        deflect.onGuardPressed();
+        assertEqual(deflect.getActiveWindowFrames(), 12, 'full 12f window restored after deflect');
+        return 'Immediate spamCount=0 reset + 12f counter-slash window verified';
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 2. CombatStats Suite
+    // -------------------------------------------------------------------------
+    describe('CombatStats', () => {
+      it('Vitality recovery tier multipliers: >75%=1.0, 50-75%=0.66, 25-50%=0.33, <=25%=0.01 (player) / 0.0 (enemy)', () => {
+        const stats = new CombatStats();
+        const actor = createActorState({ maxHp: 100 });
+
+        actor.hp = 100;
+        assertEqual(stats.getVitalityRecoveryMult(actor, true), 1.0, '100% HP');
+        actor.hp = 76;
+        assertEqual(stats.getVitalityRecoveryMult(actor, true), 1.0, '76% HP (>75%)');
+
+        actor.hp = 75;
+        assertEqual(stats.getVitalityRecoveryMult(actor, true), 0.66, '75% HP boundary');
+        actor.hp = 51;
+        assertEqual(stats.getVitalityRecoveryMult(actor, true), 0.66, '51% HP');
+
+        actor.hp = 50;
+        assertEqual(stats.getVitalityRecoveryMult(actor, true), 0.33, '50% HP boundary');
+        actor.hp = 26;
+        assertEqual(stats.getVitalityRecoveryMult(actor, true), 0.33, '26% HP');
+
+        actor.hp = 25;
+        assertEqual(stats.getVitalityRecoveryMult(actor, true), 0.01, '25% HP player');
+        assertEqual(stats.getVitalityRecoveryMult(actor, false), 0.0, '25% HP enemy');
+
+        actor.hp = 10;
+        assertEqual(stats.getVitalityRecoveryMult(actor, true), 0.01, '10% HP player');
+        assertEqual(stats.getVitalityRecoveryMult(actor, false), 0.0, '10% HP enemy');
+        return 'All 4 vitality tiers verified for both player (0.01 floor) and enemy (0.0 floor)';
+      });
+
+      it('Posture recovery pauses for exactly 96 frames (1.6s) after taking posture damage', () => {
+        const stats = new CombatStats();
+        const actor = createActorState({ hp: 100, maxHp: 100, posture: 0, maxPosture: 100 });
+
+        stats.applyPostureDamage(actor, 40, { isTrueDeflect: false, isPlayer: true });
+        assertEqual(actor.posture, 40, 'initial posture damage');
+        assertEqual(actor.postureDelayFrames, 96, 'delay initialized to 96 frames');
+
+        // Frames 1..96 consume the 96 delay frames without recovering posture
+        for (let f = 1; f <= 96; f++) {
+          stats.tickPostureRecovery(actor, FIXED_DT, { isPlayer: true });
+          assertEqual(actor.posture, 40, `posture unchanged during pause frame ${f}`);
+          assertEqual(actor.postureDelayFrames, 96 - f, `delay countdown at frame ${f}`);
+        }
+
+        // Frame 97 recovers baseRecoveryPerSec * FIXED_DT = 18 * (1/60) = 0.3
+        stats.tickPostureRecovery(actor, FIXED_DT, { isPlayer: true });
+        assertApprox(actor.posture, 40 - POSTURE_CONFIG.baseRecoveryPerSec * FIXED_DT, 1e-6, 'posture on frame 97');
+        return 'Paused for all 96 delay ticks, resumed at 0.3/frame on tick 97';
+      });
+
+      it('Holding guard accelerates player posture recovery by 2.2x', () => {
+        const stats = new CombatStats();
+        const idleActor = createActorState({ hp: 100, maxHp: 100, posture: 60, postureDelayFrames: 0, isGuarding: false });
+        const guardActor = createActorState({ hp: 100, maxHp: 100, posture: 60, postureDelayFrames: 0, isGuarding: true });
+
+        stats.tickPostureRecovery(idleActor, 0.5, { isPlayer: true });
+        stats.tickPostureRecovery(guardActor, 0.5, { isPlayer: true });
+
+        const idleRecovered = 60 - idleActor.posture;
+        const guardRecovered = 60 - guardActor.posture;
+        assert(idleRecovered > 0, 'idle actor recovered posture');
+        assertApprox(guardRecovered / idleRecovered, 2.2, 1e-6, 'guard recovery multiplier');
+        return `Idle recovered ${idleRecovered.toFixed(2)} vs Guard recovered ${guardRecovered.toFixed(2)} (2.20x)`;
+      });
+
+      it('99% No-Break Invariant: True deflect on player at 98/100 posture clamps at 99 and returns postureBroken: false', () => {
+        const stats = new CombatStats();
+        const actor = createActorState({ posture: 98, maxPosture: 100 });
+
+        const res1 = stats.applyPostureDamage(actor, 30, { isTrueDeflect: true, isPlayer: true });
+        assertEqual(res1.postureBroken, false, 'postureBroken on true deflect from 98');
+        assertEqual(res1.posture, 99, 'returned posture clamped at 99');
+        assertEqual(actor.posture, 99, 'actor.posture clamped at 99');
+
+        const res2 = stats.applyPostureDamage(actor, 80, { isTrueDeflect: true, isPlayer: true });
+        assertEqual(res2.postureBroken, false, 'postureBroken on repeated true deflect at 99');
+        assertEqual(actor.posture, 99, 'actor.posture stays 99');
+        return 'Clamped at 99/100 with postureBroken: false even under heavy deflect load';
+      });
+
+      it('Standard block / hit at 100 posture returns postureBroken: true', () => {
+        const stats = new CombatStats();
+        const actor = createActorState({ posture: 85, maxPosture: 100 });
+
+        const res = stats.applyPostureDamage(actor, 20, { isTrueDeflect: false, isPlayer: true });
+        assertEqual(actor.posture, 100, 'posture reaches 100');
+        assertEqual(res.posture, 100, 'result posture 100');
+        assertEqual(res.postureBroken, true, 'postureBroken is true');
+        return 'Standard hit/block at 100/100 triggers postureBroken: true';
+      });
+
+      it('Healing Gourd respects 3 max charges and caps HP at maxHp', () => {
+        const stats = new CombatStats();
+        const actor = createActorState({ hp: 70, maxHp: 100 });
+        assertEqual(actor.gourdCharges, 3, 'starts with 3 charges');
+
+        // Charge 1: 70 + 55 -> clamped to 100
+        assertEqual(stats.useHealingGourd(actor), true, 'use charge 1');
+        assertEqual(actor.hp, 100, 'HP capped at maxHp (100)');
+        assertEqual(actor.gourdCharges, 2, '2 charges left');
+
+        // Charge 2: 20 + 55 -> 75
+        actor.hp = 20;
+        assertEqual(stats.useHealingGourd(actor), true, 'use charge 2');
+        assertEqual(actor.hp, 75, 'HP healed by 55 to 75');
+        assertEqual(actor.gourdCharges, 1, '1 charge left');
+
+        // Charge 3: 75 + 55 -> 100
+        assertEqual(stats.useHealingGourd(actor), true, 'use charge 3');
+        assertEqual(actor.hp, 100, 'HP capped at 100');
+        assertEqual(actor.gourdCharges, 0, '0 charges left');
+
+        // Charge 4 (empty): must fail without healing
+        actor.hp = 40;
+        assertEqual(stats.useHealingGourd(actor), false, '4th use rejected when empty');
+        assertEqual(actor.hp, 40, 'HP unchanged when empty');
+        assertEqual(actor.gourdCharges, 0, 'charges remain 0');
+        return '3 charges consumed cleanly, HP clamped <= maxHp, 4th use rejected';
+      });
+
+      it('Resurrection restores 50% HP, resets posture to 0, locks subsequent revives, and clearResurrectionLock() unlocks it', () => {
+        const stats = new CombatStats();
+        const actor = createActorState({
+          hp: 15,
+          maxHp: 100,
+          posture: 82,
+          resurrectionNodes: 2,
+          resurrectionLocked: false,
+          alive: true,
+        });
+
+        stats.applyVitalityDamage(actor, 50);
+        assertEqual(actor.hp, 0, 'HP 0 on lethal hit');
+        assertEqual(actor.alive, false, 'alive=false on lethal hit');
+
+        const revived1 = stats.triggerResurrection(actor);
+        assertEqual(revived1, true, 'first resurrection succeeds');
+        assertEqual(actor.alive, true, 'alive restored');
+        assertEqual(actor.hp, 50, '50% HP restored');
+        assertEqual(actor.posture, 0, 'posture reset to 0');
+        assertEqual(actor.resurrectionNodes, 1, '1 node consumed');
+        assertEqual(actor.resurrectionLocked, true, 'black-ink lockout active');
+
+        // Die again before landing a Deathblow: lockout prevents 2nd revive
+        stats.applyVitalityDamage(actor, 60);
+        assertEqual(actor.alive, false, 'dead second time');
+        assertEqual(stats.triggerResurrection(actor), false, 'blocked by resurrectionLocked');
+        assertEqual(actor.alive, false, 'remains dead while locked');
+        assertEqual(actor.resurrectionNodes, 1, 'remaining node preserved');
+
+        // Deathblow clears lockout -> 2nd revive succeeds
+        stats.clearResurrectionLock(actor);
+        assertEqual(actor.resurrectionLocked, false, 'lockout cleared');
+        assertEqual(stats.triggerResurrection(actor), true, 'second resurrection succeeds after unlock');
+        assertEqual(actor.alive, true, 'alive after second revive');
+        assertEqual(actor.hp, 50, '50% HP on second revive');
+        assertEqual(actor.resurrectionNodes, 0, 'all nodes used');
+        return '50% HP, 0 posture, lockout enforcement & clearResurrectionLock() verified';
+      });
+
+      it('restAtIdol() restores full HP, clears posture, refills gourd, restores primary revive node, clears lockout', () => {
+        const stats = new CombatStats();
+        const actor = createActorState({
+          hp: 18,
+          maxHp: 100,
+          posture: 91,
+          postureDelayFrames: 45,
+          gourdCharges: 0,
+          resurrectionNodes: 0,
+          resurrectionLocked: true,
+          alive: true,
+        });
+
+        stats.restAtIdol(actor);
+        assertEqual(actor.hp, 100, 'full HP restored');
+        assertEqual(actor.posture, 0, 'posture cleared');
+        assertEqual(actor.postureDelayFrames, 0, 'posture delay cleared');
+        assertEqual(actor.gourdCharges, PLAYER_CONFIG.gourdMaxCharges, 'gourd refilled to 3');
+        assert(actor.resurrectionNodes >= 1, 'primary resurrection node restored');
+        assertEqual(actor.resurrectionLocked, false, 'resurrection lockout cleared');
+        assertEqual(actor.alive, true, 'actor alive');
+        return 'Idol rest restored HP=100, posture=0, gourd=3, reviveNode=1, locked=false';
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 3. PlayerFSM Suite
+    // -------------------------------------------------------------------------
+    describe('PlayerFSM', () => {
+      it('Idle -> Move -> Crouch toggles height (1.80 -> 1.30) and limits speed (<= 2.4 m/s)', () => {
+        const fsm = new PlayerFSM({ stats: new CombatStats(), deflect: new DeflectSystem() });
+        const actor = createActorState();
+        const input = createMockInput();
+
+        // 1. IDLE
+        fsm.tick(actor, input, 0, FIXED_DT);
+        assertEqual(actor.actionState, ACTIONS.IDLE, 'starts in IDLE');
+        assertApprox(actor.height, 1.80, 1e-6, 'standing height in IDLE');
+
+        // 2. MOVE (2 frames forward)
+        input.moveZ = 1;
+        fsm.tick(actor, input, 0, FIXED_DT);
+        fsm.tick(actor, input, 0, FIXED_DT);
+        assertEqual(actor.actionState, ACTIONS.MOVE, 'transitions IDLE -> MOVE');
+        assertApprox(actor.height, 1.80, 1e-6, 'standing height in MOVE');
+        assert(Math.hypot(actor.vel.x, actor.vel.z) > 1.0, 'moving forward velocity > 1.0 m/s');
+
+        // 3. CROUCH while moving forward for 30 frames
+        input.buffer('crouch');
+        let maxCrouchSpeed = 0;
+        for (let i = 0; i < 30; i++) {
+          fsm.tick(actor, input, 0, FIXED_DT);
+          const spd = Math.hypot(actor.vel.x, actor.vel.z);
+          if (spd > maxCrouchSpeed) maxCrouchSpeed = spd;
+        }
+        assertEqual(actor.actionState, ACTIONS.CROUCH, 'transitions MOVE -> CROUCH');
+        assertEqual(actor.crouched, true, 'actor.crouched is true');
+        assertApprox(actor.height, 1.30, 1e-6, 'crouched height is 1.30m');
+        assert(maxCrouchSpeed > 2.0 && maxCrouchSpeed <= PLAYER_CONFIG.crouchSpeed + 1e-6, `crouch speed <= 2.4 m/s (got ${maxCrouchSpeed})`);
+
+        // Toggle crouch back off
+        input.moveZ = 0;
+        input.buffer('crouch');
+        fsm.tick(actor, input, 0, FIXED_DT);
+        assertEqual(actor.crouched, false, 'uncrouched on second toggle');
+        assertApprox(actor.height, 1.80, 1e-6, 'restored standing height 1.80m');
+        return `Height toggled 1.80m -> 1.30m -> 1.80m; peak crouch speed ${maxCrouchSpeed.toFixed(3)} m/s <= 2.4 m/s`;
+      });
+
+      it('Jump triggers inside 6-frame coyote time after walking off a ledge, fails at frame 7', () => {
+        function simulateLedgeCoyoteJump(jumpOnAirborneFrame) {
+          const fsm = new PlayerFSM({ stats: new CombatStats(), deflect: new DeflectSystem() });
+          const actor = createActorState({ grounded: true });
+          const input = createMockInput();
+
+          // Establish grounded state (sets coyoteFrames = COYOTE_FRAMES = 6)
+          fsm.tick(actor, input, 0, FIXED_DT);
+          assertEqual(actor.coyoteFrames, COYOTE_FRAMES, 'grounded initializes 6 coyote frames');
+
+          // Walk off ledge (physics marks actor ungrounded)
+          actor.grounded = false;
+
+          for (let frame = 1; frame <= jumpOnAirborneFrame; frame++) {
+            if (frame === jumpOnAirborneFrame) {
+              input.buffer('jump');
+            }
+            fsm.tick(actor, input, 0, FIXED_DT);
+          }
+          return actor;
+        }
+
+        const expectedPostTickJumpVel = PLAYER_CONFIG.jumpVelocity - PLAYER_CONFIG.gravity * FIXED_DT;
+
+        // Frame 2 off ledge: must jump
+        const earlyActor = simulateLedgeCoyoteJump(2);
+        assertEqual(earlyActor.actionState, ACTIONS.JUMP, 'coyote jump succeeds at airborne frame 2');
+        assertApprox(earlyActor.vel.y, expectedPostTickJumpVel, 1e-4, 'upward jump velocity applied at frame 2');
+
+        // Frame 6 off ledge (edge of 6-frame coyote window): must still jump
+        const edgeActor = simulateLedgeCoyoteJump(6);
+        assertEqual(edgeActor.actionState, ACTIONS.JUMP, 'coyote jump succeeds at airborne frame 6');
+        assertApprox(edgeActor.vel.y, expectedPostTickJumpVel, 1e-4, 'upward jump velocity applied at frame 6');
+
+        // Frame 7 off ledge (outside 6-frame coyote window): must fail
+        const lateActor = simulateLedgeCoyoteJump(7);
+        assertEqual(lateActor.actionState, ACTIONS.FALL, 'coyote jump fails at airborne frame 7 (stays FALL)');
+        assert(lateActor.vel.y < 0, `falling downward at frame 7 (vel.y=${lateActor.vel.y.toFixed(2)})`);
+
+        return 'Coyote jump succeeded at frames 2 & 6, failed cleanly at frame 7';
+      });
+
+      it('Dodge sets 11 i-frames (actor.iFrames === 11 on start and counts down)', () => {
+        const fsm = new PlayerFSM({ stats: new CombatStats(), deflect: new DeflectSystem() });
+        const actor = createActorState();
+        const input = createMockInput();
+
+        input.buffer('dodge');
+        fsm.tick(actor, input, 0, FIXED_DT);
+        assertEqual(actor.actionState, ACTIONS.DODGE, 'entered DODGE');
+        assertEqual(actor.iFrames, 11, 'actor.iFrames === 11 on dodge start');
+
+        for (let remaining = 10; remaining >= 0; remaining--) {
+          fsm.tick(actor, input, 0, FIXED_DT);
+          assertEqual(actor.iFrames, remaining, `iFrames countdown at ${remaining}`);
+        }
+        return 'Dodge initialized iFrames=11 and counted down 10..0 over 11 ticks';
+      });
+
+      it('3-hit light attack combo chains cleanly ATTACK_1 -> ATTACK_2 -> ATTACK_3', () => {
+        const fsm = new PlayerFSM({ stats: new CombatStats(), deflect: new DeflectSystem() });
+        const actor = createActorState();
+        const input = createMockInput();
+
+        // Trigger ATTACK_1
+        input.buffer('attack');
+        fsm.tick(actor, input, 0, FIXED_DT);
+        assertEqual(actor.actionState, ACTIONS.ATTACK_1, 'entered ATTACK_1');
+        assertEqual(actor.comboStep, 1, 'comboStep = 1');
+
+        // Advance to ATTACK_1 comboChainStart (frame 14) and buffer next slash
+        while (actor.actionFrame < FRAME_DATA.ATTACK_1.comboChainStart - 1) {
+          fsm.tick(actor, input, 0, FIXED_DT);
+        }
+        input.buffer('attack');
+        fsm.tick(actor, input, 0, FIXED_DT);
+        assertEqual(actor.actionState, ACTIONS.ATTACK_2, 'chained ATTACK_1 -> ATTACK_2');
+        assertEqual(actor.comboStep, 2, 'comboStep = 2');
+
+        // Advance to ATTACK_2 comboChainStart (frame 13) and buffer finisher slash
+        while (actor.actionFrame < FRAME_DATA.ATTACK_2.comboChainStart - 1) {
+          fsm.tick(actor, input, 0, FIXED_DT);
+        }
+        input.buffer('attack');
+        fsm.tick(actor, input, 0, FIXED_DT);
+        assertEqual(actor.actionState, ACTIONS.ATTACK_3, 'chained ATTACK_2 -> ATTACK_3');
+        assertEqual(actor.comboStep, 3, 'comboStep = 3');
+
+        return 'Chained ATTACK_1 (f14) -> ATTACK_2 (f13) -> ATTACK_3 cleanly';
+      });
+
+      it('Deflect-Cancel: Pressing Deflect during ATTACK_1 startup frames 1..6 cancels immediately into GUARD', () => {
+        for (const cancelFrame of [1, 3, 6]) {
+          const deflect = new DeflectSystem();
+          const fsm = new PlayerFSM({ stats: new CombatStats(), deflect });
+          const actor = createActorState();
+          const input = createMockInput();
+
+          // Enter ATTACK_1 (actionFrame = 0)
+          input.buffer('attack');
+          fsm.tick(actor, input, 0, FIXED_DT);
+          assertEqual(actor.actionState, ACTIONS.ATTACK_1, 'started ATTACK_1');
+
+          // Advance up to cancelFrame - 1
+          for (let f = 1; f < cancelFrame; f++) {
+            fsm.tick(actor, input, 0, FIXED_DT);
+            assertEqual(actor.actionState, ACTIONS.ATTACK_1, `still ATTACK_1 at frame ${f}`);
+          }
+
+          // Press Deflect on startup frame `cancelFrame`
+          input.guardHeld = true;
+          input.buffer('deflect');
+          fsm.tick(actor, input, 0, FIXED_DT);
+
+          assertEqual(actor.actionState, ACTIONS.GUARD, `canceled into GUARD on startup frame ${cancelFrame}`);
+          assertEqual(actor.isGuarding, true, `isGuarding=true on frame ${cancelFrame}`);
+          assertEqual(actor.deflectWindowFrames, 12, `12f deflect window opened on frame ${cancelFrame}`);
+        }
+        return 'Verified immediate ATTACK_1 -> GUARD deflect-cancel across startup frames 1..6';
+      });
+
+      it("Charged thrust triggers from 'chargedThrust' buffer", () => {
+        const bus = new EventBus();
+        let swingPayload = null;
+        bus.on(EVENTS.ACTOR_SWING, (p) => { swingPayload = p; });
+
+        const fsm = new PlayerFSM({ stats: new CombatStats(), deflect: new DeflectSystem(), eventBus: bus });
+        const actor = createActorState();
+        const input = createMockInput();
+
+        input.buffer('chargedThrust');
+        fsm.tick(actor, input, 0, FIXED_DT);
+
+        assertEqual(actor.actionState, ACTIONS.CHARGED_THRUST, 'entered CHARGED_THRUST');
+        assertEqual(input.hasBuffered('chargedThrust'), false, 'chargedThrust buffer consumed');
+        assert(swingPayload && swingPayload.action === ACTIONS.CHARGED_THRUST, 'emitted heavy ACTOR_SWING');
+        return 'CHARGED_THRUST state entered & buffer consumed';
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 4. FixedLoop Suite
+    // -------------------------------------------------------------------------
+    describe('FixedLoop', () => {
+      it('requestHitstop(4) causes stepOnce() to call onPollInput 4 times while skipping onFixedTick 4 times, then resuming on tick 5', () => {
+        const callOrder = [];
+        let pollCount = 0;
+        let fixedCount = 0;
+        let renderCount = 0;
+
+        const loop = new FixedLoop({
+          onPollInput: () => {
+            pollCount += 1;
+            callOrder.push(`poll:${pollCount}`);
+          },
+          onFixedTick: () => {
+            fixedCount += 1;
+            callOrder.push(`tick:${fixedCount}`);
+          },
+          onRender: () => {
+            renderCount += 1;
+          },
+        });
+
+        loop.requestHitstop(4);
+        assertEqual(loop.getHitstopFrames(), 4, 'hitstop set to 4 frames');
+
+        for (let step = 1; step <= 4; step++) {
+          loop.stepOnce();
+          assertEqual(pollCount, step, `onPollInput called on frozen step ${step}`);
+          assertEqual(fixedCount, 0, `onFixedTick skipped on frozen step ${step}`);
+          assertEqual(loop.getHitstopFrames(), 4 - step, `hitstop remaining after step ${step}`);
+        }
+        assertEqual(renderCount, 4, 'onRender still runs during hitstop');
+
+        // Tick 5: hitstop is 0, simulation resumes with poll before fixedTick
+        loop.stepOnce();
+        assertEqual(pollCount, 5, 'onPollInput called 5th time on tick 5');
+        assertEqual(fixedCount, 1, 'onFixedTick resumed on tick 5');
+        assertEqual(callOrder[callOrder.length - 2], 'poll:5', 'poll ran before tick on tick 5');
+        assertEqual(callOrder[callOrder.length - 1], 'tick:1', 'fixedTick ran after poll on tick 5');
+
+        return '4 hitstop steps polled input & skipped sim; step 5 resumed sim in strict poll->tick order';
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 5. EventBus Suite
+    // -------------------------------------------------------------------------
+    describe('EventBus', () => {
+      it('on / emit / off and unsubscribe callback work properly', () => {
+        const bus = new EventBus();
+        const logA = [];
+        const logB = [];
+
+        const handlerA = (payload) => logA.push(payload.val);
+        const handlerB = (payload) => logB.push(payload.val);
+
+        const unsubA = bus.on(EVENTS.COMBAT_DEFLECT, handlerA);
+        bus.on(EVENTS.COMBAT_DEFLECT, handlerB);
+
+        bus.emit(EVENTS.COMBAT_DEFLECT, { val: 10 });
+        assertEqual(logA.length, 1, 'handlerA received first emit');
+        assertEqual(logB.length, 1, 'handlerB received first emit');
+        assertEqual(logA[0], 10, 'payload value delivered');
+
+        // Unsubscribe via returned closure
+        unsubA();
+        bus.emit(EVENTS.COMBAT_DEFLECT, { val: 20 });
+        assertEqual(logA.length, 1, 'unsubscribed handlerA did not fire');
+        assertEqual(logB.length, 2, 'handlerB still fired');
+
+        // Remove via explicit off()
+        bus.off(EVENTS.COMBAT_DEFLECT, handlerB);
+        bus.emit(EVENTS.COMBAT_DEFLECT, { val: 30 });
+        assertEqual(logB.length, 2, 'off() removed handlerB');
+
+        // Verify clear()
+        let clearedCheck = 0;
+        bus.on(EVENTS.IDOL_REST, () => { clearedCheck += 1; });
+        bus.clear();
+        bus.emit(EVENTS.IDOL_REST, {});
+        assertEqual(clearedCheck, 0, 'clear() removed all listeners');
+
+        return 'on(), emit(), unsubscribe closure, off(), and clear() verified';
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 6. CombatResolver Suite (M2)
+    // -------------------------------------------------------------------------
+    describe('CombatResolver (M2)', () => {
+      it('Player deflects ENEMY_SLASH_1 -> DEFLECT, 0 HP dmg, enemy takes deflectPostureDmg, player at 98/100 clamps at 99', () => {
+        const stats = new CombatStats();
+        const bus = new EventBus();
+        let deflectEvents = 0;
+        bus.on(EVENTS.COMBAT_DEFLECT, () => { deflectEvents += 1; });
+
+        const resolver = new CombatResolver({ stats, eventBus: bus });
+        const playerDeflect = new DeflectSystem();
+        playerDeflect.onGuardPressed();
+
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          hp: 100,
+          posture: 98,
+          maxPosture: 100,
+          isGuarding: true,
+          deflectWindowFrames: 12,
+        });
+        const enemy = createActorState({
+          id: 'duelist',
+          faction: 'enemy',
+          hp: 100,
+          posture: 0,
+          maxPosture: 100,
+        });
+
+        const res = resolver.resolveWeaponHit({
+          attacker: enemy,
+          defender: player,
+          defenderDeflect: playerDeflect,
+          attackMeta: ATTACK_META.ENEMY_SLASH_1,
+        });
+
+        assertEqual(res.outcome, 'DEFLECT', 'outcome');
+        assertEqual(res.hpDamage, 0, 'hpDamage on true deflect');
+        assertEqual(player.hp, 100, 'player HP untouched');
+        assertEqual(enemy.posture, ATTACK_META.ENEMY_SLASH_1.deflectPostureDmg, 'enemy posture dmg');
+        assertEqual(player.posture, 99, 'player posture clamped at 99 (no-break invariant)');
+        assertEqual(res.defenderPostureBroken, false, 'defenderPostureBroken must be false');
+        assertEqual(playerDeflect.hasCounterSlashBonus(), true, 'counter-slash bonus activated');
+        assert(deflectEvents === 1, 'emitted EVENTS.COMBAT_DEFLECT');
+        return `DEFLECT outcome, 0 HP dmg, enemy +${enemy.posture} posture, player clamped at 99/100`;
+      });
+
+      it('Player deflects PERILOUS_SWEEP -> NOT deflectable (takes hit)', () => {
+        const stats = new CombatStats();
+        const resolver = new CombatResolver({ stats });
+        const playerDeflect = new DeflectSystem();
+        playerDeflect.onGuardPressed();
+
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          hp: 100,
+          posture: 0,
+          isGuarding: true,
+          deflectWindowFrames: 12,
+          pos: { x: 0, y: 0, z: 0 },
+        });
+        const enemy = createActorState({
+          id: 'duelist',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: -1.4 },
+        });
+
+        const res = resolver.resolveWeaponHit({
+          attacker: enemy,
+          defender: player,
+          defenderDeflect: playerDeflect,
+          attackMeta: ATTACK_META.PERILOUS_SWEEP,
+        });
+
+        assert(res.outcome !== 'DEFLECT' && res.outcome !== 'BLOCK', `PERILOUS_SWEEP cannot be deflected/blocked (got ${res.outcome})`);
+        assert(res.hpDamage > 0 && player.hp < 100, 'player suffered sweep HP damage');
+        assertEqual(player.hp, 100 - ATTACK_META.PERILOUS_SWEEP.hpDmg, 'exact sweep HP damage applied');
+        return `PERILOUS_SWEEP bypassed deflect/guard (${res.outcome}, -${res.hpDamage} HP)`;
+      });
+
+      it('Player jumps (y >= 0.65) over PERILOUS_SWEEP -> outcome JUMPED_SWEEP, 0 HP dmg', () => {
+        const stats = new CombatStats();
+        const resolver = new CombatResolver({ stats });
+
+        const enemy = createActorState({
+          id: 'duelist',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: 0 },
+        });
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          hp: 100,
+          grounded: false,
+          actionState: ACTIONS.JUMP,
+          pos: { x: 0, y: 0.72, z: 1.3 },
+        });
+
+        const res = resolver.resolveWeaponHit({
+          attacker: enemy,
+          defender: player,
+          attackMeta: ATTACK_META.PERILOUS_SWEEP,
+        });
+
+        assertEqual(res.outcome, 'JUMPED_SWEEP', 'outcome');
+        assertEqual(res.hpDamage, 0, '0 HP damage when airborne over sweep');
+        assertEqual(player.hp, 100, 'player HP unchanged');
+        return 'Airborne height delta >= 0.65m cleanly evaded PERILOUS_SWEEP (JUMPED_SWEEP)';
+      });
+
+      it('Player dodge i-frames (iFrames > 0) -> outcome IFRAME, 0 HP dmg', () => {
+        const stats = new CombatStats();
+        const resolver = new CombatResolver({ stats });
+
+        const enemy = createActorState({ id: 'duelist', faction: 'enemy' });
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          hp: 100,
+          actionState: ACTIONS.DODGE,
+          iFrames: 7,
+        });
+
+        const res = resolver.resolveWeaponHit({
+          attacker: enemy,
+          defender: player,
+          attackMeta: ATTACK_META.ENEMY_OVERHEAD,
+        });
+
+        assertEqual(res.outcome, 'IFRAME', 'outcome');
+        assertEqual(res.hpDamage, 0, '0 HP damage during i-frames');
+        assertEqual(player.hp, 100, 'player HP untouched');
+        return 'Active dodge i-frames cleanly returned IFRAME with 0 damage';
+      });
+
+      it('Player blocks CHARGED_THRUST -> takes chip HP damage (pierceGuardChip > 0)', () => {
+        const stats = new CombatStats();
+        const resolver = new CombatResolver({ stats });
+        const playerDeflect = new DeflectSystem(); // window = 0 (standard block)
+
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          hp: 100,
+          posture: 10,
+          maxPosture: 100,
+          isGuarding: true,
+        });
+        const enemy = createActorState({ id: 'sentry', faction: 'enemy' });
+
+        const res = resolver.resolveWeaponHit({
+          attacker: enemy,
+          defender: player,
+          defenderDeflect: playerDeflect,
+          attackMeta: ATTACK_META.CHARGED_THRUST,
+        });
+
+        const expectedChip = Math.round(ATTACK_META.CHARGED_THRUST.hpDmg * ATTACK_META.CHARGED_THRUST.pierceGuardChip);
+        assertEqual(res.outcome, 'BLOCK', 'outcome');
+        assert(res.hpDamage > 0, 'chip HP damage > 0');
+        assertEqual(res.hpDamage, expectedChip, 'chip HP damage matches pierceGuardChip');
+        assertEqual(player.hp, 100 - expectedChip, 'player HP reduced by chip damage');
+        assertEqual(player.posture, 10 + ATTACK_META.CHARGED_THRUST.postureDmg, 'posture damage applied on block');
+        return `Blocked CHARGED_THRUST applied ${res.hpDamage} chip HP dmg + ${ATTACK_META.CHARGED_THRUST.postureDmg} posture dmg`;
+      });
+
+      it('Standard block at 100 posture -> outcome GUARD_BREAK, deathblowEligible === true', () => {
+        const stats = new CombatStats();
+        const bus = new EventBus();
+        let guardBreaks = 0;
+        bus.on(EVENTS.COMBAT_GUARD_BREAK, () => { guardBreaks += 1; });
+
+        const resolver = new CombatResolver({ stats, eventBus: bus });
+        const player = createActorState({ id: 'player', faction: 'player' });
+        const enemy = createActorState({
+          id: 'duelist',
+          faction: 'enemy',
+          hp: 100,
+          posture: 85,
+          maxPosture: 100,
+          isGuarding: true,
+          deathblowEligible: false,
+        });
+
+        const res = resolver.resolveWeaponHit({
+          attacker: player,
+          defender: enemy,
+          attackMeta: ATTACK_META.ATTACK_3, // +26 posture -> 100
+        });
+
+        assertEqual(res.outcome, 'GUARD_BREAK', 'outcome');
+        assertEqual(res.defenderPostureBroken, true, 'defenderPostureBroken');
+        assertEqual(enemy.posture, 100, 'posture reached 100');
+        assertEqual(enemy.deathblowEligible, true, 'deathblowEligible set to true');
+        assert(guardBreaks >= 1, 'emitted EVENTS.COMBAT_GUARD_BREAK');
+        return 'Blocking at 100/100 posture triggered GUARD_BREAK & deathblowEligible=true';
+      });
+
+      it('resolveMikiriCounter() deals >= 35% enemy max posture & emits COMBAT_MIKIRI', () => {
+        const stats = new CombatStats();
+        const bus = new EventBus();
+        let mikiriCount = 0;
+        bus.on(EVENTS.COMBAT_MIKIRI, () => { mikiriCount += 1; });
+
+        const resolver = new CombatResolver({ stats, eventBus: bus });
+        const player = createActorState({ id: 'player', faction: 'player' });
+        const enemy = createActorState({
+          id: 'duelist',
+          faction: 'enemy',
+          posture: 0,
+          maxPosture: 100,
+        });
+
+        resolver.resolveMikiriCounter({ player, enemy });
+        assert(enemy.posture >= 35, `expected >= 35 posture damage, got ${enemy.posture}`);
+        assertEqual(mikiriCount, 1, 'emitted EVENTS.COMBAT_MIKIRI');
+        return `Mikiri counter dealt ${enemy.posture}% max posture damage & emitted COMBAT_MIKIRI`;
+      });
+
+      it('resolveHeadStomp() deals >= 30% enemy max posture & emits COMBAT_HEAD_STOMP', () => {
+        const stats = new CombatStats();
+        const bus = new EventBus();
+        let stompCount = 0;
+        bus.on(EVENTS.COMBAT_HEAD_STOMP, () => { stompCount += 1; });
+
+        const resolver = new CombatResolver({ stats, eventBus: bus });
+        const player = createActorState({ id: 'player', faction: 'player' });
+        const enemy = createActorState({
+          id: 'duelist',
+          faction: 'enemy',
+          posture: 0,
+          maxPosture: 100,
+        });
+
+        resolver.resolveHeadStomp({ player, enemy });
+        assert(enemy.posture >= 30, `expected >= 30 posture damage, got ${enemy.posture}`);
+        assertEqual(stompCount, 1, 'emitted EVENTS.COMBAT_HEAD_STOMP');
+        return `Head stomp dealt ${enemy.posture}% max posture damage & emitted COMBAT_HEAD_STOMP`;
+      });
+
+      it('resolveDeathblow() strips 1 deathblowNodes, resets posture to 0, kills target at 0 nodes, clears player resurrectionLocked', () => {
+        const stats = new CombatStats();
+        const bus = new EventBus();
+        let deathblowEvents = 0;
+        bus.on(EVENTS.COMBAT_DEATHBLOW, () => { deathblowEvents += 1; });
+
+        const resolver = new CombatResolver({ stats, eventBus: bus });
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          resurrectionLocked: true,
+        });
+        const elite = createActorState({
+          id: 'sentry',
+          faction: 'enemy',
+          hp: 120,
+          maxHp: 120,
+          posture: 100,
+          maxPosture: 100,
+          deathblowNodes: 2,
+          maxDeathblowNodes: 2,
+          deathblowEligible: true,
+          alive: true,
+        });
+
+        // 1st Deathblow: strips 2 -> 1 node, clears posture & player resurrection lockout, keeps elite alive
+        resolver.resolveDeathblow({ attacker: player, target: elite });
+        assertEqual(elite.deathblowNodes, 1, '1st deathblow stripped 1 node (2 -> 1)');
+        assertEqual(elite.posture, 0, 'posture reset to 0');
+        assertEqual(elite.deathblowEligible, false, 'deathblowEligible cleared');
+        assertEqual(elite.alive, true, 'elite survives with 1 remaining node');
+        assertEqual(player.resurrectionLocked, false, 'player resurrectionLocked cleared on 1st deathblow');
+        assertEqual(deathblowEvents, 1, 'COMBAT_DEATHBLOW emitted once');
+
+        // 2nd Deathblow: strips 1 -> 0 nodes, kills target
+        player.resurrectionLocked = true;
+        elite.posture = 100;
+        elite.deathblowEligible = true;
+        resolver.resolveDeathblow({ attacker: player, target: elite });
+        assertEqual(elite.deathblowNodes, 0, '2nd deathblow reached 0 nodes');
+        assertEqual(elite.posture, 0, 'posture reset to 0');
+        assertEqual(elite.hp, 0, 'target HP set to 0 at 0 nodes');
+        assertEqual(elite.alive, false, 'target killed at 0 nodes');
+        assertEqual(elite.actionState, ACTIONS.DEAD, 'target entered ACTIONS.DEAD');
+        assertEqual(player.resurrectionLocked, false, 'player resurrectionLocked cleared');
+        assertEqual(deathblowEvents, 2, 'COMBAT_DEATHBLOW emitted twice');
+        return 'Verified multi-node strip, posture=0 reset, lethal 0-node kill & resurrectionLock clear';
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 7. GuardAI Suite (M2)
+    // -------------------------------------------------------------------------
+    describe('GuardAI (M2)', () => {
+      it('Blocks initial pressure, becomes isDeflectReady() === true, and deflect triggers ENEMY_SLASH_1 counter-slash', () => {
+        const stats = new CombatStats();
+        const bus = new EventBus();
+        const ai = new GuardAI({ stats, eventBus: bus, variant: 'elite' });
+        const resolver = new CombatResolver({ stats, eventBus: bus });
+
+        const player = createActorState({ id: 'player', faction: 'player' });
+        const enemy = createActorState({
+          id: 'sentry',
+          faction: 'enemy',
+          actionState: ACTIONS.GUARD,
+          isGuarding: true,
+          alive: true,
+        });
+
+        assertEqual(ai.isDeflectReady(enemy), false, 'not deflect-ready before blocking any player hits');
+
+        // Hit 1: enemy blocks player attack -> increments blocked counter so deflect becomes ready
+        const blockRes = resolver.resolveWeaponHit({
+          attacker: player,
+          defender: enemy,
+          defenderAI: ai,
+          attackMeta: ATTACK_META.ATTACK_1,
+        });
+        assertEqual(blockRes.outcome, 'BLOCK', 'first player hit blocked by enemy');
+        if (!ai.isDeflectReady(enemy)) {
+          // Allow up to 2 blocked hits if variant threshold is 2
+          resolver.resolveWeaponHit({
+            attacker: player,
+            defender: enemy,
+            defenderAI: ai,
+            attackMeta: ATTACK_META.ATTACK_2,
+          });
+        }
+        assertEqual(ai.isDeflectReady(enemy), true, 'enemy isDeflectReady() === true after blocking');
+
+        // Next player hit is True Deflected by GuardAI and launches immediate ENEMY_SLASH_1 counter-slash
+        const deflectRes = resolver.resolveWeaponHit({
+          attacker: player,
+          defender: enemy,
+          defenderAI: ai,
+          attackMeta: ATTACK_META.ATTACK_2,
+        });
+        assertEqual(deflectRes.outcome, 'DEFLECT', 'enemy deflected follow-up slash');
+        assertEqual(enemy.actionState, ACTIONS.ENEMY_SLASH_1, 'deflect triggered ENEMY_SLASH_1 counter-slash');
+        return 'Enemy blocked hit 1, primed deflect, deflected follow-up & launched ENEMY_SLASH_1';
+      });
+
+      it('Entering PERILOUS_THRUST or PERILOUS_SWEEP emits EVENTS.COMBAT_PERILOUS', () => {
+        const stats = new CombatStats();
+        const bus = new EventBus();
+        const perilousEvents = [];
+        bus.on(EVENTS.COMBAT_PERILOUS, (payload) => {
+          perilousEvents.push(payload);
+        });
+
+        const ai = new GuardAI({ stats, eventBus: bus, variant: 'elite' });
+        const enemy = createActorState({
+          id: 'sentry',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: 0 },
+          yaw: Math.PI,
+        });
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          pos: { x: 0, y: 0, z: 2.1 },
+          yaw: 0,
+        });
+
+        let observedPerilousState = null;
+        for (let tick = 0; tick < 2400 && perilousEvents.length === 0; tick++) {
+          // Keep actors fixed in close engagement band so GuardAI cycles through close-range attacks
+          enemy.pos.x = 0;
+          enemy.pos.z = 0;
+          enemy.hp = enemy.maxHp;
+          player.hp = player.maxHp;
+          ai.tick(enemy, player, FIXED_DT);
+          if (
+            enemy.actionState === ACTIONS.PERILOUS_THRUST ||
+            enemy.actionState === ACTIONS.PERILOUS_SWEEP
+          ) {
+            observedPerilousState = enemy.actionState;
+          }
+        }
+
+        assert(perilousEvents.length >= 1, 'GuardAI emitted EVENTS.COMBAT_PERILOUS during close-range combat');
+        const evt = perilousEvents[0];
+        assert(
+          evt && (evt.type === PERILOUS_TYPES.THRUST || evt.type === PERILOUS_TYPES.SWEEP),
+          `COMBAT_PERILOUS payload has valid type (${JSON.stringify(evt)})`
+        );
+        return `Emitted COMBAT_PERILOUS (type=${evt.type}, state=${observedPerilousState || enemy.actionState})`;
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 8. PlayerFSM (M2 Context) Suite
+    // -------------------------------------------------------------------------
+    describe('PlayerFSM (M2 Context)', () => {
+      it("Pressing 'dodge' with mikiriTarget enters ACTIONS.MIKIRI and calls resolver.resolveMikiriCounter", () => {
+        const stats = new CombatStats();
+        const deflect = new DeflectSystem();
+        const bus = new EventBus();
+        const resolver = new CombatResolver({ stats, eventBus: bus });
+
+        let mikiriCalls = 0;
+        const origMikiri = resolver.resolveMikiriCounter.bind(resolver);
+        resolver.resolveMikiriCounter = (args) => {
+          mikiriCalls += 1;
+          return origMikiri(args);
+        };
+
+        const fsm = new PlayerFSM({ stats, deflect, eventBus: bus });
+        const player = createActorState({ grounded: true, pos: { x: 0, y: 0, z: 2.0 }, yaw: 0 });
+        const enemy = createActorState({
+          id: 'duelist',
+          faction: 'enemy',
+          actionState: ACTIONS.PERILOUS_THRUST,
+          perilousType: PERILOUS_TYPES.THRUST,
+          pos: { x: 0, y: 0, z: 0 },
+        });
+
+        const input = createMockInput();
+        input.moveZ = 1; // forward dodge into thrust
+        input.buffer('dodge');
+
+        fsm.tick(player, input, 0, FIXED_DT, { mikiriTarget: enemy, resolver });
+        assertEqual(player.actionState, ACTIONS.MIKIRI, 'entered ACTIONS.MIKIRI');
+
+        for (let i = 0; i < 12 && mikiriCalls === 0; i++) {
+          fsm.tick(player, input, 0, FIXED_DT, { mikiriTarget: enemy, resolver });
+        }
+        assertEqual(mikiriCalls, 1, 'resolver.resolveMikiriCounter invoked');
+        assert(enemy.posture >= 35, 'enemy suffered Mikiri posture damage');
+        return 'Forward dodge with mikiriTarget entered MIKIRI & triggered resolveMikiriCounter';
+      });
+
+      it("Pressing 'jump' mid-air with stompTarget enters ACTIONS.HEAD_STOMP and vaults upward (vel.y > 0)", () => {
+        const stats = new CombatStats();
+        const deflect = new DeflectSystem();
+        const bus = new EventBus();
+        const resolver = new CombatResolver({ stats, eventBus: bus });
+
+        let stompCalls = 0;
+        const origStomp = resolver.resolveHeadStomp.bind(resolver);
+        resolver.resolveHeadStomp = (args) => {
+          stompCalls += 1;
+          return origStomp(args);
+        };
+
+        const fsm = new PlayerFSM({ stats, deflect, eventBus: bus });
+        const player = createActorState({
+          grounded: false,
+          actionState: ACTIONS.JUMP,
+          pos: { x: 0, y: 1.15, z: 0.4 },
+          vel: { x: 0, y: -1.2, z: 0 },
+        });
+        const enemy = createActorState({
+          id: 'duelist',
+          faction: 'enemy',
+          actionState: ACTIONS.PERILOUS_SWEEP,
+          perilousType: PERILOUS_TYPES.SWEEP,
+          pos: { x: 0, y: 0, z: 0 },
+        });
+
+        const input = createMockInput();
+        input.buffer('jump');
+
+        fsm.tick(player, input, 0, FIXED_DT, { stompTarget: enemy, resolver });
+        assertEqual(player.actionState, ACTIONS.HEAD_STOMP, 'entered ACTIONS.HEAD_STOMP');
+        assert(player.vel.y > 0, `expected upward vault vel.y > 0, got ${player.vel.y}`);
+
+        for (let i = 0; i < 8 && stompCalls === 0; i++) {
+          fsm.tick(player, input, 0, FIXED_DT, { stompTarget: enemy, resolver });
+        }
+        assertEqual(stompCalls, 1, 'resolver.resolveHeadStomp invoked');
+        return `Mid-air jump with stompTarget entered HEAD_STOMP with vel.y=${player.vel.y.toFixed(2)} > 0`;
+      });
+
+      it("Pressing 'attack' with deathblowTarget enters ACTIONS.DEATHBLOW", () => {
+        const stats = new CombatStats();
+        const deflect = new DeflectSystem();
+        const bus = new EventBus();
+        const resolver = new CombatResolver({ stats, eventBus: bus });
+
+        let dbCalls = 0;
+        const origDb = resolver.resolveDeathblow.bind(resolver);
+        resolver.resolveDeathblow = (args) => {
+          dbCalls += 1;
+          return origDb(args);
+        };
+
+        const fsm = new PlayerFSM({ stats, deflect, eventBus: bus });
+        const player = createActorState({
+          grounded: true,
+          pos: { x: 0, y: 0, z: 1.5 },
+          resurrectionLocked: true,
+        });
+        const enemy = createActorState({
+          id: 'duelist',
+          faction: 'enemy',
+          deathblowEligible: true,
+          deathblowNodes: 1,
+          pos: { x: 0, y: 0, z: 0 },
+        });
+
+        const input = createMockInput();
+        input.buffer('attack');
+
+        fsm.tick(player, input, 0, FIXED_DT, { deathblowTarget: enemy, resolver });
+        assertEqual(player.actionState, ACTIONS.DEATHBLOW, 'entered ACTIONS.DEATHBLOW');
+
+        for (let f = 0; f < 20 && dbCalls === 0; f++) {
+          fsm.tick(player, input, 0, FIXED_DT, { deathblowTarget: enemy, resolver });
+        }
+        assertEqual(dbCalls, 1, 'resolver.resolveDeathblow invoked during execution');
+        assertEqual(enemy.alive, false, 'single-orb deathblowTarget killed');
+        return 'Attack with deathblowTarget entered ACTIONS.DEATHBLOW & executed target';
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 9. StealthDetection Suite (M3)
+    // -------------------------------------------------------------------------
+    describe('StealthDetection (M3)', () => {
+      it('Vision cone central FOV fills awareness rapidly; behind enemy outside rear sense stays UNAWARE (0)', () => {
+        const stealth = new StealthDetection();
+        const clearLOS = () => ({ hit: false, distance: 50 });
+
+        // Enemy facing -Z (yaw = 0); player directly ahead at z = -5.0 (central cone, dot = 1.0)
+        const frontGuard = createActorState({
+          id: 'lookout_front',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          awareness: 0,
+          awarenessState: 'UNAWARE',
+        });
+        const playerAhead = createActorState({
+          id: 'player',
+          faction: 'player',
+          pos: { x: 0, y: 0, z: -5.0 },
+          crouched: false,
+          insideGrass: false,
+        });
+
+        for (let t = 0; t < 30; t++) {
+          stealth.tick([frontGuard], playerAhead, { raycastLOS: clearLOS, dt: FIXED_DT, tickIndex: t });
+        }
+        assert(frontGuard.awareness > 15, `expected central FOV awareness > 15, got ${frontGuard.awareness}`);
+        assert(frontGuard.awarenessState !== 'UNAWARE', `expected SUSPICIOUS/ALERT, got ${frontGuard.awarenessState}`);
+
+        // Player directly behind at z = +6.0 (dist = 6.0m > 1.8m rear sense, dot = -1.0)
+        const rearGuard = createActorState({
+          id: 'lookout_rear',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          awareness: 0,
+          awarenessState: 'UNAWARE',
+        });
+        const playerBehind = createActorState({
+          id: 'player',
+          faction: 'player',
+          pos: { x: 0, y: 0, z: 6.0 },
+          crouched: false,
+        });
+
+        for (let t = 0; t < 30; t++) {
+          stealth.tick([rearGuard], playerBehind, { raycastLOS: clearLOS, dt: FIXED_DT, tickIndex: t });
+        }
+        assertEqual(rearGuard.awareness, 0, 'rear awareness outside 1.8m stays 0');
+        assertEqual(rearGuard.awarenessState, 'UNAWARE', 'rear guard stays UNAWARE');
+        return `Central FOV reached ${frontGuard.awareness.toFixed(1)} (${frontGuard.awarenessState}); rear stayed 0 (UNAWARE)`;
+      });
+
+      it('Occluded BVH LOS (raycastLOS returns { hit: true }) blocks vision gain completely', () => {
+        const stealth = new StealthDetection();
+        const occludedLOS = () => ({ hit: true, distance: 1.8 });
+
+        const guard = createActorState({
+          id: 'lookout',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          awareness: 0,
+          awarenessState: 'UNAWARE',
+        });
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          pos: { x: 0, y: 0, z: -5.0 },
+          crouched: false,
+        });
+
+        for (let t = 0; t < 36; t++) {
+          stealth.tick([guard], player, { raycastLOS: occludedLOS, dt: FIXED_DT, tickIndex: t });
+        }
+
+        assertEqual(guard.awareness, 0, 'occluded LOS yields 0 awareness');
+        assertEqual(guard.awarenessState, 'UNAWARE', 'occluded guard remains UNAWARE');
+        return 'Wall-occluded raycastLOS blocked all awareness gain (0 / UNAWARE)';
+      });
+
+      it('Crouching inside tall grass (crouched: true, insideGrass: true) dramatically reduces gain rate & caps range to 2.4m', () => {
+        const stealth = new StealthDetection();
+        const clearLOS = () => ({ hit: false, distance: 50 });
+
+        // 1. Range cap check: 3.8m ahead (> 2.4m grassVisionCap) -> 0 awareness gain
+        const farGrassGuard = createActorState({
+          id: 'guard_cap',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: 0 },
+          yaw: 0,
+          awareness: 0,
+          awarenessState: 'UNAWARE',
+        });
+        const playerInGrassFar = createActorState({
+          id: 'player',
+          faction: 'player',
+          pos: { x: 0, y: 0, z: -3.8 },
+          crouched: true,
+          insideGrass: true,
+        });
+
+        for (let t = 0; t < 30; t++) {
+          stealth.tick([farGrassGuard], playerInGrassFar, { raycastLOS: clearLOS, dt: FIXED_DT, tickIndex: t });
+        }
+        assertEqual(farGrassGuard.awareness, 0, 'crouched in grass beyond 2.4m is completely invisible');
+        assertEqual(farGrassGuard.awarenessState, 'UNAWARE', 'guard beyond 2.4m grass cap stays UNAWARE');
+
+        // 2. Concealment rate check inside 2.4m (z = -1.8m): crouch+grass (0.12x) << standing open (1.0x)
+        const openGuard = createActorState({ id: 'g_open', faction: 'enemy', pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
+        const grassGuard = createActorState({ id: 'g_grass', faction: 'enemy', pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
+        const openPlayer = createActorState({ pos: { x: 0, y: 0, z: -1.8 }, crouched: false, insideGrass: false });
+        const grassPlayer = createActorState({ pos: { x: 0, y: 0, z: -1.8 }, crouched: true, insideGrass: true });
+
+        for (let t = 0; t < 15; t++) {
+          stealth.tick([openGuard], openPlayer, { raycastLOS: clearLOS, dt: FIXED_DT, tickIndex: t });
+          stealth.tick([grassGuard], grassPlayer, { raycastLOS: clearLOS, dt: FIXED_DT, tickIndex: t });
+        }
+        assert(grassGuard.awareness < openGuard.awareness * 0.35, `grass gain (${grassGuard.awareness.toFixed(2)}) << open gain (${openGuard.awareness.toFixed(2)})`);
+        return `Beyond 2.4m = 0 gain; at 1.8m grass=${grassGuard.awareness.toFixed(2)} vs open=${openGuard.awareness.toFixed(2)}`;
+      });
+
+      it('Non-crouched player within 1.8m behind guard triggers sixth-sense awareness spike', () => {
+        const stealth = new StealthDetection();
+        const clearLOS = () => ({ hit: false, distance: 50 });
+
+        const guard = createActorState({
+          id: 'lookout',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: 0 },
+          yaw: 0, // faces -Z
+          awareness: 0,
+          awarenessState: 'UNAWARE',
+        });
+        const standingRearPlayer = createActorState({
+          id: 'player',
+          faction: 'player',
+          pos: { x: 0, y: 0, z: 1.25 }, // 1.25m behind (<= 1.8m)
+          crouched: false,
+        });
+
+        for (let t = 0; t < 20; t++) {
+          stealth.tick([guard], standingRearPlayer, { raycastLOS: clearLOS, dt: FIXED_DT, tickIndex: t });
+        }
+        assert(guard.awareness > 10, `expected sixth-sense awareness spike > 10, got ${guard.awareness}`);
+        assert(guard.awarenessState !== 'UNAWARE', 'guard became SUSPICIOUS/ALERT from rear sixth-sense');
+
+        // Contrast: crouched player at same rear spot does NOT trigger rear sixth-sense
+        const quietGuard = createActorState({ id: 'lookout_2', faction: 'enemy', pos: { x: 0, y: 0, z: 0 }, yaw: 0 });
+        const crouchedRearPlayer = createActorState({ pos: { x: 0, y: 0, z: 1.25 }, crouched: true });
+        for (let t = 0; t < 20; t++) {
+          stealth.tick([quietGuard], crouchedRearPlayer, { raycastLOS: clearLOS, dt: FIXED_DT, tickIndex: t });
+        }
+        assertEqual(quietGuard.awareness, 0, 'crouched rear approach stays silent at 0 awareness');
+        return `Standing rear 1.25m spiked awareness to ${guard.awareness.toFixed(1)}; crouched stayed 0`;
+      });
+
+      it('Sound event (sprint radius 9.5m) raises nearby guard to SUSPICIOUS with lastKnownPos', () => {
+        const stealth = new StealthDetection();
+        const nearGuard = createActorState({
+          id: 'near_guard',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: 0 },
+          awareness: 0,
+          awarenessState: 'UNAWARE',
+        });
+        const farGuard = createActorState({
+          id: 'far_guard',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: -20 },
+          awareness: 0,
+          awarenessState: 'UNAWARE',
+        });
+
+        stealth.onSoundEvent(
+          { pos: { x: 1.5, y: 0, z: 6.0 }, radius: STEALTH_CONFIG.soundRadii.sprint, sourceId: 'player' },
+          [nearGuard, farGuard]
+        );
+
+        assert(nearGuard.awareness > 0, `expected nearGuard awareness > 0, got ${nearGuard.awareness}`);
+        assert(
+          nearGuard.awarenessState === 'SUSPICIOUS' || nearGuard.awarenessState === 'ALERT',
+          `expected SUSPICIOUS, got ${nearGuard.awarenessState}`
+        );
+        assert(nearGuard.lastKnownPos !== null, 'nearGuard recorded lastKnownPos');
+        assertApprox(nearGuard.lastKnownPos.z, 6.0, 1e-4, 'lastKnownPos.z');
+        assertEqual(farGuard.awareness, 0, 'farGuard outside 9.5m unaffected');
+        return `Sprint sound raised near guard to ${nearGuard.awarenessState} (${nearGuard.awareness.toFixed(1)}) with LKP`;
+      });
+
+      it('Entering ALERT (100) cascades alert to nearby guard within 9m (ALERT) and 15m (SUSPICIOUS >= 70) & emits STEALTH_ALERT', () => {
+        const bus = new EventBus();
+        const alertPayloads = [];
+        bus.on(EVENTS.STEALTH_ALERT, (p) => alertPayloads.push(p));
+
+        const stealth = new StealthDetection({ eventBus: bus });
+        const clearLOS = () => ({ hit: false, distance: 50 });
+
+        const spotter = createActorState({
+          id: 'spotter',
+          faction: 'enemy',
+          pos: { x: 0, y: 0, z: 0 },
+          yaw: 0, // faces -Z toward player
+        });
+        const allyWithin9m = createActorState({
+          id: 'ally_7m',
+          faction: 'enemy',
+          pos: { x: 7.0, y: 0, z: 0 },
+          yaw: Math.PI, // faces +Z away from player
+        });
+        const allyWithin15m = createActorState({
+          id: 'ally_12m',
+          faction: 'enemy',
+          pos: { x: 12.5, y: 0, z: 0 },
+          yaw: Math.PI, // faces +Z away from player
+        });
+        const enemies = [allyWithin9m, allyWithin15m, spotter];
+
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          pos: { x: 0, y: 0, z: -2.2 },
+          crouched: false,
+        });
+
+        for (let t = 0; t < 240 && spotter.awarenessState !== 'ALERT'; t++) {
+          stealth.tick(enemies, player, { raycastLOS: clearLOS, dt: FIXED_DT, tickIndex: t });
+        }
+
+        assertEqual(spotter.awarenessState, 'ALERT', 'spotter reached ALERT');
+        assert(alertPayloads.length >= 1, 'emitted EVENTS.STEALTH_ALERT');
+        assertEqual(allyWithin9m.awarenessState, 'ALERT', 'ally within 9m cascaded directly to ALERT');
+        const minCascadedAwareness = 70 - STEALTH_CONFIG.decayRate * FIXED_DT - 1e-5;
+        assert(
+          allyWithin15m.awareness >= minCascadedAwareness,
+          `ally within 15m raised to 70 awareness (got ${allyWithin15m.awareness})`
+        );
+        assert(
+          allyWithin15m.awarenessState === 'SUSPICIOUS' || allyWithin15m.awarenessState === 'ALERT',
+          'ally within 15m is at least SUSPICIOUS'
+        );
+        return `Spotter ALERT cascaded: 7m ally -> ${allyWithin9m.awarenessState}, 12.5m ally -> ${allyWithin15m.awareness.toFixed(0)} (${allyWithin15m.awarenessState})`;
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 10. BackstabSystem Suite (M3)
+    // -------------------------------------------------------------------------
+    describe('BackstabSystem (M3)', () => {
+      it("Detects 'BACKSTAB' behind an UNAWARE guard (dist <= 2.3m), returns null when guard is ALERT", () => {
+        const backstab = new BackstabSystem();
+        const guard = createActorState({
+          id: 'lookout',
+          faction: 'enemy',
+          pos: { x: 2.0, y: 0, z: 7.2 },
+          yaw: 0, // faces -Z; rear is +Z
+          awarenessState: 'UNAWARE',
+          alive: true,
+        });
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          grounded: true,
+          pos: { x: 2.0, y: 0, z: 8.8 }, // 1.6m directly behind guard
+        });
+
+        const found = backstab.findStealthDeathblowTarget(player, [guard]);
+        assert(found !== null, 'found stealth target behind UNAWARE guard');
+        assertEqual(found.type, 'BACKSTAB', 'type is BACKSTAB');
+        assertEqual(found.target, guard, 'target matches lookout guard');
+
+        guard.awareness = 100;
+        guard.awarenessState = 'ALERT';
+        const alertCheck = backstab.findStealthDeathblowTarget(player, [guard]);
+        assertEqual(alertCheck, null, 'returns null when guard is ALERT');
+        return 'BACKSTAB detected at 1.6m rear while UNAWARE; rejected when ALERT';
+      });
+
+      it("Detects 'PLUNGE' when airborne >= 1.3m above enemy (dist <= 2.9m)", () => {
+        const backstab = new BackstabSystem();
+        const patrol = createActorState({
+          id: 'patrol',
+          faction: 'enemy',
+          pos: { x: -4.2, y: 0, z: -2.0 },
+          yaw: Math.PI * 0.5,
+          awarenessState: 'UNAWARE',
+          alive: true,
+        });
+        const airbornePlayer = createActorState({
+          id: 'player',
+          faction: 'player',
+          grounded: false,
+          actionState: ACTIONS.FALL,
+          pos: { x: -4.2, y: 2.1, z: -0.2 }, // dy = +2.1m (>= 1.3m), horizDist = 1.8m (<= 2.9m)
+        });
+
+        const found = backstab.findStealthDeathblowTarget(airbornePlayer, [patrol]);
+        assert(found !== null, 'found aerial plunge target');
+        assertEqual(found.type, 'PLUNGE', 'type is PLUNGE');
+        assertEqual(found.target, patrol, 'target matches patrol guard');
+        return 'PLUNGE detected at +2.1m elevation & 1.8m horizontal distance';
+      });
+
+      it('executeStealthDeathblow() kills 1-node guard instantly & strips 1 node from 2-node elite guard', () => {
+        const stats = new CombatStats();
+        const resolver = new CombatResolver({ stats });
+        const backstab = new BackstabSystem();
+        const player = createActorState({ id: 'player', faction: 'player' });
+
+        const guard1 = createActorState({
+          id: 'lookout',
+          faction: 'enemy',
+          hp: 100,
+          deathblowNodes: 1,
+          maxDeathblowNodes: 1,
+          alive: true,
+        });
+        const res1 = backstab.executeStealthDeathblow({ player, target: guard1, type: 'BACKSTAB', resolver });
+        assertEqual(res1.executed, true, '1-node backstab executed');
+        assertEqual(res1.killed, true, '1-node guard killed instantly');
+        assertEqual(res1.remainingNodes, 0, '0 nodes left on guard');
+        assertEqual(guard1.alive, false, 'guard1.alive === false');
+
+        const elite2 = createActorState({
+          id: 'sentry',
+          faction: 'enemy',
+          hp: 140,
+          maxHp: 140,
+          deathblowNodes: 2,
+          maxDeathblowNodes: 2,
+          alive: true,
+        });
+        const res2 = backstab.executeStealthDeathblow({ player, target: elite2, type: 'BACKSTAB', resolver });
+        assertEqual(res2.executed, true, '2-node elite stealth blow executed');
+        assertEqual(res2.killed, false, '2-node elite survives first stealth deathblow');
+        assertEqual(res2.remainingNodes, 1, '1 node remaining on elite');
+        assertEqual(elite2.alive, true, 'elite2.alive === true');
+        assertEqual(elite2.deathblowNodes, 1, 'elite2.deathblowNodes === 1');
+        return '1-node guard killed instantly; 2-node elite stripped from 2 -> 1 node';
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // 11. GuardAI & PlayerFSM Stealth / Resurrection Suite (M3)
+    // -------------------------------------------------------------------------
+    describe('GuardAI & PlayerFSM Stealth / Resurrection (M3)', () => {
+      it('GuardAI with stealthManaged: true patrols while UNAWARE, investigates while SUSPICIOUS, and attacks only once ALERT', () => {
+        const stats = new CombatStats();
+        const ai = new GuardAI({ stats, variant: 'guard' });
+        const enemyAttacks = new Set([
+          ACTIONS.ENEMY_SLASH_1,
+          ACTIONS.ENEMY_SLASH_2,
+          ACTIONS.ENEMY_OVERHEAD,
+          ACTIONS.PERILOUS_THRUST,
+          ACTIONS.PERILOUS_SWEEP,
+        ]);
+
+        const patrolGuard = createActorState({
+          id: 'patrol',
+          faction: 'enemy',
+          stealthManaged: true,
+          awareness: 0,
+          awarenessState: 'UNAWARE',
+          pos: { x: 0, y: 0, z: 0 },
+          patrolWaypoints: [
+            { x: 0, y: 0, z: 0 },
+            { x: 5, y: 0, z: 0 },
+          ],
+          patrolIndex: 1,
+        });
+        // Place player within 1.9m melee range — unaware/suspicious guard must still NOT attack!
+        const player = createActorState({
+          id: 'player',
+          faction: 'player',
+          pos: { x: 0, y: 0, z: 1.9 },
+        });
+
+        // 1. UNAWARE patrol check (2.5s = 150 ticks)
+        for (let t = 0; t < 150; t++) {
+          ai.tick(patrolGuard, player, FIXED_DT);
+          patrolGuard.pos.x += patrolGuard.vel.x * FIXED_DT;
+          patrolGuard.pos.z += patrolGuard.vel.z * FIXED_DT;
+          assert(!enemyAttacks.has(patrolGuard.actionState), `must not attack while UNAWARE (got ${patrolGuard.actionState})`);
+        }
+        assert(patrolGuard.pos.x > 0.25, `patrolled toward waypoint +X (x=${patrolGuard.pos.x.toFixed(2)})`);
+
+        // 2. SUSPICIOUS investigate check (1.0s = 60 ticks)
+        const startZ = patrolGuard.pos.z;
+        patrolGuard.awareness = 55;
+        patrolGuard.awarenessState = 'SUSPICIOUS';
+        patrolGuard.lastKnownPos = { x: patrolGuard.pos.x, y: 0, z: 5.0 };
+        patrolGuard.investigateTimer = 3.5;
+
+        for (let t = 0; t < 60; t++) {
+          ai.tick(patrolGuard, player, FIXED_DT);
+          patrolGuard.pos.x += patrolGuard.vel.x * FIXED_DT;
+          patrolGuard.pos.z += patrolGuard.vel.z * FIXED_DT;
+          assert(!enemyAttacks.has(patrolGuard.actionState), `must not attack while SUSPICIOUS (got ${patrolGuard.actionState})`);
+        }
+        assert(patrolGuard.pos.z > startZ + 0.25, `walked toward lastKnownPos +Z (z=${patrolGuard.pos.z.toFixed(2)})`);
+
+        // 3. ALERT combat check
+        patrolGuard.awareness = 100;
+        patrolGuard.awarenessState = 'ALERT';
+        player.pos.x = patrolGuard.pos.x;
+        player.pos.z = patrolGuard.pos.z + 1.9;
+
+        let launchedAttack = false;
+        for (let t = 0; t < 180 && !launchedAttack; t++) {
+          ai.tick(patrolGuard, player, FIXED_DT);
+          if (enemyAttacks.has(patrolGuard.actionState)) {
+            launchedAttack = true;
+          }
+        }
+        assertEqual(launchedAttack, true, 'launched combat attack once ALERT');
+        return 'UNAWARE patrolled, SUSPICIOUS investigated LKP (0 attacks), ALERT engaged combat';
+      });
+
+      it("PlayerFSM pressing 'attack' with stealthTarget enters STEALTH_DEATHBLOW / PLUNGE_DEATHBLOW", () => {
+        const stats = new CombatStats();
+        const deflect = new DeflectSystem();
+        const resolver = new CombatResolver({ stats });
+        const fsm = new PlayerFSM({ stats, deflect });
+
+        // 1. Ground BACKSTAB -> STEALTH_DEATHBLOW
+        const playerGround = createActorState({ grounded: true, pos: { x: 0, y: 0, z: 1.5 } });
+        const lookout = createActorState({ id: 'lookout', faction: 'enemy', deathblowNodes: 1, alive: true });
+        const inputGround = createMockInput();
+        inputGround.buffer('attack');
+
+        const backstabCtx = { stealthTarget: { target: lookout, type: 'BACKSTAB' }, resolver };
+        fsm.tick(playerGround, inputGround, 0, FIXED_DT, backstabCtx);
+        assertEqual(playerGround.actionState, ACTIONS.STEALTH_DEATHBLOW, 'entered STEALTH_DEATHBLOW');
+        for (let f = 0; f < 16 && lookout.alive; f++) {
+          fsm.tick(playerGround, inputGround, 0, FIXED_DT, backstabCtx);
+        }
+        assertEqual(lookout.alive, false, 'STEALTH_DEATHBLOW executed target');
+
+        // 2. Aerial PLUNGE -> PLUNGE_DEATHBLOW
+        const playerAir = createActorState({ grounded: false, actionState: ACTIONS.FALL, pos: { x: 0, y: 2.1, z: 1.2 } });
+        const patrol = createActorState({ id: 'patrol', faction: 'enemy', deathblowNodes: 1, alive: true });
+        const inputAir = createMockInput();
+        inputAir.buffer('attack');
+
+        const plungeCtx = { stealthTarget: { target: patrol, type: 'PLUNGE' }, resolver };
+        fsm.tick(playerAir, inputAir, 0, FIXED_DT, plungeCtx);
+        assertEqual(playerAir.actionState, ACTIONS.PLUNGE_DEATHBLOW, 'entered PLUNGE_DEATHBLOW');
+        for (let f = 0; f < 16 && patrol.alive; f++) {
+          fsm.tick(playerAir, inputAir, 0, FIXED_DT, plungeCtx);
+        }
+        assertEqual(patrol.alive, false, 'PLUNGE_DEATHBLOW executed target');
+        return 'Verified STEALTH_DEATHBLOW (backstab) and PLUNGE_DEATHBLOW (aerial plunge)';
+      });
+
+      it('PlayerFSM DEAD -> RESURRECTING restores 50% HP, locks subsequent revive, and clears lockout upon landing Deathblow', () => {
+        const stats = new CombatStats();
+        const deflect = new DeflectSystem();
+        const bus = new EventBus();
+        let resurrectEvents = 0;
+        bus.on(EVENTS.PLAYER_RESURRECT, () => { resurrectEvents += 1; });
+
+        const resolver = new CombatResolver({ stats, eventBus: bus });
+        const fsm = new PlayerFSM({ stats, deflect, eventBus: bus });
+        const player = createActorState({
+          hp: 20,
+          maxHp: 100,
+          resurrectionNodes: 2,
+          resurrectionLocked: false,
+          alive: true,
+        });
+        const input = createMockInput();
+
+        // 1. Lethal hit -> DEAD
+        stats.applyVitalityDamage(player, 40);
+        fsm.tick(player, input, 0, FIXED_DT);
+        assertEqual(player.actionState, ACTIONS.DEAD, 'player entered DEAD');
+
+        // 2. Revive -> RESURRECTING with 50% HP and black-ink lockout
+        input.buffer('attack');
+        fsm.tick(player, input, 0, FIXED_DT);
+        assertEqual(player.actionState, ACTIONS.RESURRECTING, 'entered RESURRECTING');
+        assertEqual(player.alive, true, 'player alive restored');
+        assertEqual(player.hp, 50, 'restored 50% HP');
+        assertEqual(player.resurrectionLocked, true, 'resurrectionLocked set to true');
+        assertEqual(player.resurrectionNodes, 1, '1 resurrection node remaining');
+        assertEqual(resurrectEvents, 1, 'emitted EVENTS.PLAYER_RESURRECT');
+
+        // Finish RESURRECTING animation back to IDLE
+        for (let f = 0; f < 100 && player.actionState === ACTIONS.RESURRECTING; f++) {
+          fsm.tick(player, input, 0, FIXED_DT);
+        }
+        assertEqual(player.actionState, ACTIONS.IDLE, 'returned to IDLE after RESURRECTING');
+
+        // Verify a locked dead clone cannot revive while resurrectionLocked === true
+        const lockedClone = createActorState({ ...player, hp: 0, alive: false, actionState: ACTIONS.DEAD });
+        const cloneInput = createMockInput();
+        cloneInput.buffer('attack');
+        fsm.tick(lockedClone, cloneInput, 0, FIXED_DT);
+        assertEqual(lockedClone.actionState, ACTIONS.DEAD, 'locked player cannot revive a second time');
+        assertEqual(lockedClone.alive, false, 'locked clone stays dead');
+
+        // 3. Landing a Deathblow clears player.resurrectionLocked -> unlocks remaining node!
+        const brokenEnemy = createActorState({
+          id: 'guard_broken',
+          faction: 'enemy',
+          deathblowEligible: true,
+          deathblowNodes: 1,
+          alive: true,
+        });
+        input.buffer('attack');
+        fsm.tick(player, input, 0, FIXED_DT, { deathblowTarget: brokenEnemy, resolver });
+        for (let f = 0; f < 20 && brokenEnemy.alive; f++) {
+          fsm.tick(player, input, 0, FIXED_DT, { deathblowTarget: brokenEnemy, resolver });
+        }
+        assertEqual(brokenEnemy.alive, false, 'deathblow killed brokenEnemy');
+        assertEqual(player.resurrectionLocked, false, 'Deathblow cleared resurrectionLocked');
+
+        // Die again -> 2nd resurrection now succeeds!
+        stats.applyVitalityDamage(player, 100);
+        fsm.tick(player, input, 0, FIXED_DT);
+        assertEqual(player.actionState, ACTIONS.DEAD, 'entered DEAD second time');
+        input.buffer('attack');
+        fsm.tick(player, input, 0, FIXED_DT);
+        assertEqual(player.actionState, ACTIONS.RESURRECTING, '2nd revive succeeded after Deathblow unlock');
+        assertEqual(player.hp, 50, 'restored 50% HP on 2nd revive');
+        assertEqual(player.resurrectionNodes, 0, 'all revive nodes consumed');
+        return 'DEAD -> RESURRECTING (50% HP + lockout) -> Deathblow unlock -> 2nd revive verified';
+      });
+    });
+
+    // -------------------------------------------------------------------------
+    // Execute All Suites & Render Results Table
+    // -------------------------------------------------------------------------
+    function runAll() {
+      const tbody = document.getElementById('results-body');
+      tbody.innerHTML = '';
+
+      let passed = 0;
+      let failed = 0;
+      const failures = [];
+      const tStartAll = performance.now();
+
+      for (const suite of suites) {
+        const suiteRow = document.createElement('tr');
+        suiteRow.className = 'suite-row';
+        suiteRow.innerHTML = `<td colspan="4">${suite.name} (${suite.tests.length} tests)</td>`;
+        tbody.appendChild(suiteRow);
+
+        for (const test of suite.tests) {
+          const t0 = performance.now();
+          let ok = false;
+          let detail = '';
+
+          try {
+            detail = test.fn() || 'Assertions passed';
+            ok = true;
+            passed += 1;
+          } catch (err) {
+            ok = false;
+            failed += 1;
+            detail = err && err.message ? err.message : String(err);
+            failures.push({
+              suite: suite.name,
+              name: test.name,
+              error: detail,
+            });
+          }
+
+          const elapsedMs = (performance.now() - t0).toFixed(2);
+          const tr = document.createElement('tr');
+          if (!ok) tr.className = 'test-fail';
+
+          const badgeCell = document.createElement('td');
+          badgeCell.innerHTML = ok
+            ? '<span class="badge badge-pass">PASS</span>'
+            : '<span class="badge badge-fail">FAIL</span>';
+
+          const nameCell = document.createElement('td');
+          nameCell.textContent = test.name;
+
+          const detailCell = document.createElement('td');
+          detailCell.className = ok ? 'detail-ok' : 'detail-err';
+          detailCell.textContent = detail;
+
+          const timeCell = document.createElement('td');
+          timeCell.className = 'time-cell';
+          timeCell.textContent = `${elapsedMs} ms`;
+
+          tr.append(badgeCell, nameCell, detailCell, timeCell);
+          tbody.appendChild(tr);
+        }
+      }
+
+      const total = passed + failed;
+      const totalMs = (performance.now() - tStartAll).toFixed(2);
+
+      window.__QA_SUITE_COMPLETED__ = true;
+      window.__QA_RESULTS__ = {
+        passed,
+        failed,
+        total,
+        failures,
+      };
+
+      document.body.dataset.qaStatus = failed === 0 ? 'pass' : 'fail';
+      document.getElementById('summary-total').textContent = String(total);
+      document.getElementById('summary-passed').textContent = String(passed);
+      document.getElementById('summary-failed').textContent = String(failed);
+
+      const statusEl = document.getElementById('summary-status');
+      const statusCard = document.getElementById('status-card');
+      statusEl.textContent = failed === 0 ? 'ALL PASS' : `${failed} FAILED`;
+      statusEl.className = `card-value ${failed === 0 ? 'val-pass' : 'val-fail'}`;
+      statusCard.className = `card ${failed === 0 ? 'status-pass' : 'status-fail'}`;
+      document.getElementById('env-note').textContent = `Completed ${total} tests in ${totalMs} ms`;
+    }
+
+    runAll();
+  </script>
+</body>
+</html>
