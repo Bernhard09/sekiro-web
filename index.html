@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASHINA — SHADOWS DIE TWICE (WebGL2)</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b14;
+      color: #e8e1d5;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+    }
+
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(16, 24, 42, 0.72) 0%, rgba(5, 8, 15, 0.92) 78%);
+      backdrop-filter: blur(3px);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+      cursor: pointer;
+    }
+
+    #start-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .title-crest {
+      font-size: 3.1rem;
+      color: #b82925;
+      text-shadow: 0 0 28px rgba(196, 44, 34, 0.65);
+      margin-bottom: 0.4rem;
+      letter-spacing: 0.1em;
+    }
+
+    .title-main {
+      font-size: clamp(1.7rem, 3.6vw, 2.85rem);
+      font-weight: 400;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #f0e8da;
+      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.9);
+      text-align: center;
+      padding: 0 1.5rem;
+    }
+
+    .title-sub {
+      margin-top: 0.55rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.82rem;
+      letter-spacing: 0.36em;
+      text-transform: uppercase;
+      color: #8fa4c4;
+    }
+
+    .title-rule {
+      width: 240px;
+      height: 1px;
+      margin: 1.8rem 0 1.5rem;
+      background: linear-gradient(90deg, transparent, #b82925 35%, #d6a256 50%, #b82925 65%, transparent);
+    }
+
+    .start-prompt {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #e6dac4;
+      padding: 0.72rem 1.8rem;
+      border: 1px solid rgba(214, 162, 86, 0.45);
+      background: rgba(12, 17, 29, 0.65);
+      box-shadow: 0 0 24px rgba(184, 41, 37, 0.18);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    #start-overlay:hover .start-prompt {
+      border-color: rgba(236, 186, 108, 0.85);
+      background: rgba(28, 19, 24, 0.78);
+    }
+
+    .start-hint {
+      margin-top: 1.25rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.74rem;
+      letter-spacing: 0.08em;
+      color: rgba(180, 194, 214, 0.72);
+      text-align: center;
+      line-height: 1.7;
+      max-width: 520px;
+      padding: 0 1rem;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/",
+        "three-mesh-bvh": "./vendor/three-mesh-bvh/index.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="hud-root"></div>
+
+  <div id="start-overlay" role="button" tabindex="0" aria-label="Enter Ashina Outskirts">
+    <div class="title-crest">狼</div>
+    <h1 class="title-main">ASHINA — SHADOWS DIE TWICE</h1>
+    <div class="title-sub">Ashina Outskirts · Moonlit Ruined Courtyard · WebGL2</div>
+    <div class="title-rule"></div>
+    <div class="start-prompt">Click to Enter · Lock Pointer &amp; Enable Audio</div>
+    <div class="start-hint">
+      WASD Move · Mouse Look · LMB Slash (Hold Thrust) · RMB Deflect / Guard<br />
+      Shift Step Dodge / Sprint · Space Jump · C Crouch · R Gourd · E Idol · F1 Debug
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
